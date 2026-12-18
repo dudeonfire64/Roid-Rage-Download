@@ -1,7 +1,5 @@
-name: Verify and activate Development Build 003
+name: Legacy manual Build 003 activation (archived artifacts)
 on:
-  release:
-    types: [published]
   workflow_dispatch:
 permissions:
   contents: write
@@ -10,7 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   activate:
-    if: github.repository == 'dudeonfire64/Roid-Rage-Download' && (github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'dev-0003')
+    if: github.repository == 'dudeonfire64/Roid-Rage-Download' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
