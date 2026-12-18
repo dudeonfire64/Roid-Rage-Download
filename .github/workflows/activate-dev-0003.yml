@@ -1,0 +1,50 @@
+name: Verify and activate Development Build 003
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: development-channel-activation
+  cancel-in-progress: false
+jobs:
+  activate:
+    if: github.repository == 'dudeonfire64/Roid-Rage-Download' && (github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'dev-0003')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out download repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+      - name: Verify published release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view dev-0003 --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = false
+          assets="$RUNNER_TEMP/dev-0003-release"
+          mkdir -p "$assets"
+          gh release download dev-0003 --repo "$GITHUB_REPOSITORY" --dir "$assets" \
+            --pattern Roid_Rage_dev-0003.apk \
+            --pattern Roid_Rage_dev-0003.pck \
+            --pattern Roid_Rage_dev-0003_Windows_Portable.zip
+          (cd "$assets" && sha256sum -c "$GITHUB_WORKSPACE/pending/dev-0003.sha256")
+      - name: Activate signed development channel
+        run: |
+          set -euo pipefail
+          if test -f channels/development.json; then
+            cmp -s channels/development.json pending/dev-0003.json || {
+              echo "A different update is already active; refusing to replace it."; exit 1;
+            }
+            echo "Build 003 is already active."
+            exit 0
+          fi
+          mkdir -p channels
+          cp pending/dev-0003.json channels/development.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add channels/development.json
+          git commit -m "Activate signed Development Build 003 after asset verification"
+          git push origin HEAD:main
